@@ -241,10 +241,6 @@ table.lt td.z{color:#c3c8c5}
 .fbox.busy p{margin:4px 0;font-size:15px;font-variant-numeric:tabular-nums}
 .fbox.busy .spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
 @media (prefers-reduced-motion:reduce){.fbox.busy .spin{animation:none}}
-/* 開いたときの案内：黄色の枠を10秒点滅 */
-.hilite{outline:3px solid #F2C94C;outline-offset:2px;border-radius:6px;animation:hiblink 1s steps(2,jump-none) infinite}
-@keyframes hiblink{50%{outline-color:transparent}}
-@media (prefers-reduced-motion:reduce){.hilite{animation:none}}
 .fcnote{color:var(--ink);font-size:14px;padding:8px 10px;background:var(--paper);border-radius:8px}
 .fbox .fhd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .fbox .fhd h3{margin:0;font-size:16px;color:var(--ink)}
@@ -638,6 +634,9 @@ const TOTAL=ROOMS.length; // 42
 const NEXT={"":"out",out:"sc",sc:"vac",vac:""};
 const LABEL={"":"連泊",out:"OUT清掃",sc:"連泊清掃",vac:"空室"};
 const KEY="makehyo-shijohorikawa-v3";
+// データ更新（TMSを読む）は拡張機能のあるパソコンだけ。案内の文もそれに合わせる
+const hasExt=()=>!!document.documentElement.dataset.tmsExt;
+const UPD=()=>hasExt()?"右上の「データ更新」":"ホテルのパソコンの「データ更新」（パソコンでメイク表を開くと自動で更新）";
 // 同じ端末で2つ以上このページを開いているとき（古いタブ・別のウィンドウ）、古い方が自分の古いデータで上書きしないようにする。
 // 書くたびに REVK に印を残す。ほかのタブが書いた印に変わっていたら、書かずにページを読み直す
 var REVK="makehyo-shijohorikawa-rev",myRev="",staleR=false;
@@ -1035,8 +1034,8 @@ function saveTmsDays(t){
   const cnt={};
   for(const d in days)for(const r of days[d].rows)if(r.r&&TYPE_OF[r.r]&&r.t){(cnt[r.t]=cnt[r.t]||{})[TYPE_OF[r.r]]=(cnt[r.t][TYPE_OF[r.r]]||0)+1;}
   const map={};for(const k in cnt)map[k]=Object.keys(cnt[k]).sort((a,b)=>cnt[k][b]-cnt[k][a])[0];
-  X2.tms={at:Date.now(),base:bt,days,map,f60:(X2.tms&&X2.tms.f60)||""};
-  if(t.days.length>=60&&t.days.filter(x=>x.ok).length>=55)X2.tms.f60=day60(); // 60日読んだ日（午後3時区切り。ほかの端末にも同期）
+  X2.tms={at:Date.now(),base:bt,days,map,a60:(X2.tms&&X2.tms.a60)||0};
+  if(t.days.length>=60&&t.days.filter(x=>x.ok).length>=55)X2.tms.a60=Date.now(); // 60日読んだ時刻（ほかの端末にも同期。1時間ごとに60日読む）
   if(t.mode!=="out"&&t.mode!=="linen")lnDateVal=""; // リネン発注のタブで読んだときは、見ている発注日をそのまま（読むのは今日からなので t.d に変えない）
   // リネン発注の古い記録を消す（60日より前）。連泊清掃の記録（fullc・hist）はあとで見るので消さない
   const old=addD(today(),-60);
@@ -1148,7 +1147,7 @@ function buildLinen(){
   document.getElementById("lnFlow").innerHTML=`<b>${mdw(X)}</b>夜 作成 → <b>${mdw(X1)}</b> 発注（ドライバーへ） →<b>${mdw(c.T1)}</b> 納品`;
   document.getElementById("lnRule").innerHTML=`<b>発注数 ＝ ${t1s}分 ＋ ${t2s}分 ＋ 連泊分 ＋ ${Math.round(LN_SPARE*10)}割予備 − ${xs}夜勤時点の在庫 − ${x1s}納品</b>`;
   const info=[];
-  for(const d of [c.d1,c.d2])if(!d.ok)info.push(`<span class="bad">${mdw(d.T)}のOUTのデータがありません。右上の「データ更新」で読み込んでください。</span>`);
+  for(const d of [c.d1,c.d2])if(!d.ok)info.push(`<span class="bad">${mdw(d.T)}のOUTのデータがありません。${UPD()}で読み込んでください。</span>`);
   if(c.unk.length)info.push(`<span class="bad">部屋タイプが分からないOUTが${c.unk.length}室あります（${esc([...new Set(c.unk)].join("、"))}）。発注数を手で直してください。</span>`);
   const pr=X2.lin[X]&&X2.lin[X].printed;
   if(pr){const d=new Date(pr);info.push(`${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")} 印刷済み`);}
@@ -1334,7 +1333,7 @@ function renderOut(){
   outPrRange();
   document.getElementById("outTitle").textContent=`${mdw(rows[0].d)}〜${mdw(rows[rows.length-1].d)}`;
   const miss=rows.filter((r,i)=>i&&!r.o).length; // 今日のOUTは前の日の一覧なので読み直せない。数えない
-  info.innerHTML=!miss?"":miss===rows.length-1?"まだ読み込んでいません。右上の「データ更新」で読み込んでください。":"読み込んでいない日があります（―）。右上の「データ更新」で読み込んでください。";
+  info.innerHTML=!miss?"":miss===rows.length-1?`まだ読み込んでいません。${UPD()}で読み込んでください。`:`読み込んでいない日があります（―）。${UPD()}で読み込んでください。`;
   tb.innerHTML=outGrid(rows,"",false);
 }
 // 1日1行の表。合計＝OUT＋連泊清掃（OUTの部屋と重なる連泊清掃は数えない）
@@ -1378,13 +1377,19 @@ document.getElementById("btnPrintOrder").addEventListener("click",async()=>{
   // 古いデータで発注しないように、印刷の前に必ずデータ更新。読めなかったら印刷しない
   if(tmsBusy)return;
   const X=lnDateVal||lnDefaultDate(); // 押したときの発注日。更新のあともこの日の発注書を印刷する
+  if(!hasExt()){ // スマホなど：自分では読めない。パソコンが1時間以内に読んだデータなら印刷する
+    tmsBusy=true;tmsBtn(true,"同期中");await cloudSettle();tmsBusy=false;tmsBtn(false);lnDateVal=X;buildLinen();
+    const at=X2.tms&&X2.tms.at;
+    if(!at||Date.now()-at>70*60e3){const d=at?new Date(at):null;
+      alert(`データが古いので印刷しません（最終取込 ${d?`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:"なし"}）。\nホテルのパソコンでメイク表を開くと自動でデータ更新されます。そのあと、もう一度「発注書を印刷」を押してください。`);return;}
+    lnPersist(X,true);buildLinen();doPrint("order");return;}
   const ok=await tmsStart(true);lnDateVal=X;buildLinen();
-  if(!ok){alert("データを更新できなかったので、印刷しません。\nTMSにログインしているか（スマホのときはホテルのパソコンがついているか）確かめて、もう一度「発注書を印刷」を押してください。");return;}
+  if(!ok){alert("データを更新できなかったので、印刷しません。\nTMSにログインしているか確かめて、もう一度「発注書を印刷」を押してください。");return;}
   lnPersist(X,true);buildLinen();doPrint("order");}); // 印刷したときの発注数を保存（次の日の「届く数」になる）。発注書は発注履歴にも残る
 document.getElementById("lnHist").addEventListener("change",e=>{if(e.target.id==="lnHistSel"){lnHistSel=e.target.value;renderLnHist();}});
 document.getElementById("lnHist").addEventListener("click",e=>{if(e.target.id!=="lnHistPrint"||!X2.lin[lnHistSel])return;
   renderOrderPrint(lnHistSel);doPrint("order");renderOrderPrint();}); // 保存した版をそのまま印刷（保存し直さない）
-document.getElementById("btnPrintOut").addEventListener("click",()=>{if(!outPrRows().some(r=>r.o)){alert("まだ読み込んでいません。先に右上の「データ更新」で読み込んでください。");return;}renderOutPrint();doPrint("out");});
+document.getElementById("btnPrintOut").addEventListener("click",()=>{if(!outPrRows().some(r=>r.o)){alert(`まだ読み込んでいません。先に${UPD()}で読み込んでください。`);return;}renderOutPrint();doPrint("out");});
 
 // =====================================================================
 // クラウド保存（Google スプレッドシート＋Apps Script。cloud/apps-script.gs）
@@ -1546,7 +1551,7 @@ function gotoDate(v){
   const dr=X2.dr[v];let note="";
   if(dr){const c=JSON.parse(JSON.stringify(dr));state=c.state||{};assign=c.assign||{};sheets=c.sheets||[];auto=c.auto||{};}
   else{const ts=tmsState(v);sheets=sheets.map(s=>({name:s.name}));assign={};auto={};
-    if(ts)state=ts;else{state={};note=`${mdw(v)}のTMSのデータがまだありません。右上の「データ更新」でこの日を読み込んでください。`;}}
+    if(ts)state=ts;else{state={};note=`${mdw(v)}のTMSのデータがまだありません。${UPD()}でこの日を読み込んでください。`;}}
   dateVal=v;dEl.value=v;syncSc();save();buildStaffs();render();renderTabs();
   const el=document.getElementById("tmsr");
   if(note){el.innerHTML=`<button class="x" type="button">閉じる</button><b>${note}</b>`;el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
@@ -1601,7 +1606,7 @@ function importTms(){
 }
 function applyTms(t){
   if(pastView)leavePast(); // 過去の表を見ていたら、今の表に戻してから
-  if(t.days){if(t.days.length>=60&&t.days.filter(x=>x.ok).length>=55)X2.tms60=day60();saveTmsDays(t);}
+  if(t.days)saveTmsDays(t);
   // 連泊表のタブで読んだときだけ連泊表を入れ替える。ほかのタブはデータを入れるだけ
   if(t.mode&&t.mode!=="make"){renderTabs();showTms(t,null);return;}
   // この表の日付：今の日付の前の日の一覧を読んでいればその日、なければ読んだ最初の一覧の次の日
@@ -1623,15 +1628,11 @@ function applyTms(t){
   t.v=v;save();render();renderTabs();showTms(t,true);
 }
 // バージョン（変えたら CHANGELOG.md にも書く）。拡張のバージョンは content.js が入れる
-const APP_VER="3.26";
+const APP_VER="3.27";
 (function(){const ev=document.documentElement.dataset.tmsExtVer||(document.documentElement.dataset.tmsExt?"2.2以前":"");
   document.getElementById("ver").textContent=`メイク表 v${APP_VER}　・　TMS拡張 ${ev?"v"+ev:"なし"}`;})();
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();showTab(/^#remote=/.test(location.hash)?X2.tab:"full");importTms();cloudStart();
-// 開くたびに連泊清掃カレンダー。説明とタブのボタンを黄色の枠で10秒点滅させる
-if(!/^#remote=/.test(location.hash)){
-  const hs=[document.getElementById("fcNote"),...document.querySelectorAll("nav.tabs .tb:not([hidden])")];
-  hs.forEach(e=>e.classList.add("hilite"));setTimeout(()=>hs.forEach(e=>e.classList.remove("hilite")),10000);}
 setTimeout(()=>{const m=location.hash.match(/^#remote=(\w+)$/);if(m)remoteRun(m[1]);else autoDaily();},0); // 下の関数ができてから
 // 開いたまま正午をまたいだら、連泊表・リネン発注の日付を進める（1分ごとに確認）
 let lastAuto=autoDay();
@@ -1641,15 +1642,18 @@ function autoTick(){const a=autoDay();if(a===lastAuto)return;lastAuto=a;
 setInterval(autoTick,60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoTick();});
 // 拡張機能（tms-ext）があれば、ボタン1つでTMSから読む
 const bt=document.getElementById("btnTms");
+bt.hidden=!hasExt(); // スマホなど（拡張機能なし）はデータ更新できないので出さない
 const isRemotePage0=/^#remote=/.test(location.hash); // パソコンが遠隔で開いたページ（画面は見えない）
 let tmsBusy=false,tmsTimer=null;
 const TMS_FAIL="TMSから読み込めませんでした。\nChromeでTMSにログインしてから、もう一度右上の「データ更新」を押してください。";
 // 読む日数：いつもは今日（夜勤の日）の一覧から5日。その日の最初の1回だけ60日（OUT数の60日分）。
 // 今見ている日（連泊表の日付・リネンは納品日の次の日の分まで）がその先なら、そこまで読む
 let tmsMode="make";
+// 読む日数：ふだんは5日。60日を最後に読んでから1時間たっていたら60日
+const H60=3600e3;
+function tmsNeed60(){return !(X2.tms&&Date.now()-(X2.tms.a60||0)<H60);}
 function tmsPlan(){const bt=bizToday(),k=X2.tab;
-  const k60=day60();
-  let days=(X2.tms60===k60||(X2.tms&&X2.tms.f60===k60))?5:60,need=bt; // need＝読まないといけない一覧の日
+  let days=tmsNeed60()?60:5,need=bt; // need＝読まないといけない一覧の日
   if(k==="make"&&dateVal)need=addD(dateVal,-1);
   if(k==="linen")need=addD(lnDateVal||lnDefaultDate(),2); // X+3日のOUT・連泊を見るので X+2日の一覧まで
   const span=Math.round((new Date(need)-new Date(bt))/864e5)+1;
@@ -1674,8 +1678,8 @@ window.addEventListener("message",e=>{
   tmsDone();
   const r=e.data.res||{};
   if(remoteWait){const w=remoteWait;remoteWait=null;if(r.ok){r.data.mode="remote";applyTms(r.data);}w(r);return;} // スマホからの依頼で読んだ
-  if(r.ok){r.data.mode=tmsMode;applyTms(r.data);if(tmsMode==="auto")autoDone();}
-  else if(tmsMode==="auto")tmsNote(TMS_FAIL);
+  if(r.ok){const am=tmsMode;r.data.mode=am;applyTms(r.data);if(am==="auto"||am==="auto2")autoDone(am==="auto");}
+  else if(tmsMode==="auto"||tmsMode==="auto2")tmsNote(TMS_FAIL);
   else if(!tmsQuiet)alert(TMS_FAIL);
   tmsFinish(!!r.ok);
 });
@@ -1683,7 +1687,7 @@ window.addEventListener("message",e=>{
 let tmsCb=null,tmsQuiet=false;
 function tmsStart(quiet){return new Promise(res=>{
   if(tmsBusy){res(false);return;}
-  if(!document.documentElement.dataset.tmsExt){remoteReq().then(ok=>res(!!ok));return;} // 拡張機能がない（スマホなど）：パソコンに頼む
+  if(!document.documentElement.dataset.tmsExt){res(false);return;} // 拡張機能がない（スマホなど）：読めない（データ更新はパソコンだけ）
   const p=tmsPlan(),ev=document.documentElement.dataset.tmsExtVer||"0"; // "2.10" を 2.1 と読まないよう、版は verGt で比べる
   if(p.days>40&&verGt("2.6",ev)){alert("拡張機能が古いので、60日分は読めません。\nchrome://extensions で「メイク表 TMS取込」の「再読み込み」を押してください（v2.6以上）。");res(false);return;}
   tmsCb=res;tmsQuiet=!!quiet;tmsMode=p.mode;tmsBusy=true;bt.disabled=true;tmsBtn(true);
@@ -1708,54 +1712,34 @@ async function cloudSettle(){ // クラウドとの同期を終わらせる（�
   clearTimeout(cloudT);
   for(let k=0;k<3;k++){for(let i=0;i<100&&cloudBusy;i++)await sleep(300);await cloudSync();if(!cloudErr&&!cloudDirty("make")&&!cloudDirty("ext"))return true;}
   return false;}
-async function remoteReq(auto){
-  const p=tmsPlan(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  tmsBusy=true;bt.disabled=true;tmsBtn(true,"パソコンに依頼中");
-  const end=m=>{tmsBusy=false;bt.disabled=false;tmsBtn(false);if(m){if(auto)tmsNote(m);else alert(m);}}; // 自動のときは画面の上に出すだけ
-  try{await reqPut(d=>({ask:{id,at:Date.now(),plan:{days:p.days,start:p.start}},res:d.res||null}));}
-  catch(e){end(String(e.message)==="bad request"?"クラウドの設定が古いので、パソコンに頼めません。\ncloud/设置步骤.md の「手机远程」の手順で Apps Script を新しくしてください。":"クラウドにつながりません。ネットにつながる所でもう一度押してください。");return false;}
-  const t0=Date.now();let picked=false;
-  for(;;){await sleep(4000);
-    let r=null;try{const d=(await reqGet()).data||{};r=d.res&&d.res.id===id?d.res:null;}catch(e){}
-    if(r&&r.st==="busy"){if(!picked){picked=true;tmsBtn(true,"パソコンで読込中");}}
-    else if(r&&r.st==="done"){tmsBtn(true,"同期中");await cloudSettle();end();if(auto)autoDone();else remoteApplied();return true;}
-    else if(r&&r.st==="login"){end("パソコンのTMSがログアウトしています。\nパソコンのChromeでTMSにログインしてから、もう一度押してください。");return false;}
-    else if(r){end("パソコンでTMSを読めませんでした。もう一度押してください。"+(r.msg?"\n（"+r.msg+"）":""));return false;}
-    if(!picked&&Date.now()-t0>120000){end("パソコンが応答しません。\nホテルのパソコンの電源が入っていて、Chromeが開いているか確かめてください。");return false;}
-    if(Date.now()-t0>480000){end("時間がかかりすぎています。パソコンで確かめてください。");return false;}}}
 // 上の黄色い欄に1行だけ出す（自動の更新でうまくいかなかったとき。alert で止めない）
 function tmsNote(m){const el=document.getElementById("tmsr");
   el.innerHTML=`<button class="x" type="button">閉じる</button><span style="color:var(--danger)">${esc(m).replace(/\n/g,"<br>")}</span>`;
   el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
-// 「1日」は午後3時で区切る（day60：15時より前は前の日）。その日に初めて開いたとき：60日分を自動で読む（どの端末かで60日を読んでいれば読まない）。
-// 読んだら連泊清掃カレンダーへ（新しく入った連泊清掃を先に入れてもらう）
-const DAY60_H=15;
-function day60(){const d=new Date(Date.now()-DAY60_H*3600e3);return ymd(d);}
+// パソコン（拡張機能あり）で開いたとき：毎回データ更新（ふだん5日、60日を読んでから1時間たっていれば60日）。
+// 開いたままのときは1時間ごとに60日を読む（入力中・部屋表などを開いている間は待つ）。スマホなどでは読まない
 const isRemotePage=/^#remote=/.test(location.hash);
-async function autoDaily(){
-  if(isRemotePage)return;
-  for(let i=0;i<60&&(!cloudReady||cloudBusy||(!cloudLast&&!cloudErr));i++)await sleep(300); // まずクラウドからほかの端末の分を受け取る
-  const k=day60();
-  if((X2.tms&&X2.tms.f60===k)||X2.tms60===k||X2.autoTry===k||tmsBusy)return;
-  X2.autoTry=k;saveX(); // 失敗しても、この端末では1日1回だけ
-  if(!document.documentElement.dataset.tmsExt){remoteReq(true);return;}
-  const p=tmsPlan(),ev=document.documentElement.dataset.tmsExtVer||"0"; // "2.10" を 2.1 と読まないよう、版は verGt で比べる
+function autoRun(jump){
+  if(isRemotePage||tmsBusy||!document.documentElement.dataset.tmsExt)return;
+  const p=tmsPlan(),ev=document.documentElement.dataset.tmsExtVer||"0";
   if(p.days>40&&verGt("2.6",ev))return;
-  tmsMode="auto";tmsBusy=true;bt2().disabled=true;tmsBtn(true);
+  tmsMode=jump?"auto":"auto2";tmsQuiet=true;tmsCb=null;tmsBusy=true;bt2().disabled=true;tmsBtn(true);
   window.postMessage({type:"MAKEHYO_TMS_REQ",days:p.days,start:p.start},"*");
   tmsArm();}
+async function autoDaily(){
+  if(isRemotePage||!document.documentElement.dataset.tmsExt)return;
+  for(let i=0;i<60&&(!cloudReady||cloudBusy||(!cloudLast&&!cloudErr));i++)await sleep(300); // まずクラウドからほかの端末の分を受け取る
+  autoRun(true);}
+setInterval(()=>{
+  if(isRemotePage||tmsBusy||document.visibilityState!=="visible"||!tmsNeed60())return;
+  const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
+  if(document.querySelector("dialog[open]"))return;
+  autoRun(false);},60000);
 const bt2=()=>document.getElementById("btnTms");
-function autoDone(){renderTabs();showTab("full");
+function autoDone(jump){renderTabs();if(jump)showTab("full");
   const el=document.getElementById("tmsr");
-  el.innerHTML=`<button class="x" type="button">閉じる</button><b>60日分を読み込みました</b><br>新しく入った連泊清掃があれば、カレンダーに入れてください。`;
+  el.innerHTML=`<button class="x" type="button">閉じる</button><b>読み込みました</b><br>新しく入った連泊清掃があれば、カレンダーに入れてください。`;
   el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
-// パソコンが読んだデータが届いた：連泊表のタブなら、今の日付の表を入れ直すか聞く
-function remoteApplied(){
-  renderTabs();
-  if(X2.tab==="make"&&dateVal&&!pastView){const day=X2.tms&&X2.tms.days[addD(dateVal,-1)];
-    if(day&&day.ok){const o=[],st=[];for(const x of day.rows){const q=(x.n||"").split("/").map(Number);if(!x.r||!q[0]||!q[1])continue;(q[0]===q[1]?o:st).push(x.r);}
-      applyTms({d:addD(dateVal,-1),o,s:st,u:[],mode:"make",remote:true});return;}}
-  showTms({remote:true});}
 // パソコン側：拡張機能が「#remote=依頼のid」でこのページを開いたとき
 async function remoteRun(id){
   history.replaceState(null,"",location.pathname+location.search);
