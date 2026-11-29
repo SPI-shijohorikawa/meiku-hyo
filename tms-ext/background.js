@@ -144,6 +144,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       await go(tab.id, listUrl(base));
       const first = await readDay(tab.id, base);
       if (!first.ok) {
+        if (first.error === "login" && msg.quiet) { closeAll(); reply({ ok: false, error: "login" }); return; } // 自動の更新：ログイン画面は出さない
         if (first.error === "login") { // ログイン画面を見せる（画像も出るように止めるのをやめる）
           await unblockExtras();
           for (const id of tabs.slice(1)) chrome.tabs.remove(id).catch(() => {});
@@ -186,51 +187,59 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 
 // =====================================================================
-// スマホからの「データ更新」の依頼（クラウドの req）を見て、メイク表のページを最小化したウィンドウで開く。
-// ページが TMS を読んでクラウドに保存し、終わったら REMOTE_DONE を送ってくるので閉じる。
+// 自動のデータ更新：30分ごとに確かめ、だれかが最後に自動更新してから55分たっていたら、
+// メイク表のページを最小化したウィンドウで「#autorun」として開く。ページが TMS を読んでクラウドに保存し、
+// 終わったら REMOTE_DONE を送ってくるので閉じる。
+// Chrome と Edge の両方に入れても重ならないように、クラウドの req.auto（だれがいつ始めたか）を先に書いた方だけが読む。
 // クラウドの URL・合言葉はメイク表 index.html の CLOUD_URL・CLOUD_PASS と同じ
 const CLOUD_URL = "https://script.google.com/macros/s/AKfycbwWLdz7sfsu1pWZrP-CFFUjjcjVfaLAG9k6g1aZko-OIZW3tJP-EAI0GCBGqXl4lm-KHg/exec";
 const CLOUD_PASS = "9";
 const PAGE = "https://spi-shijohorikawa.github.io/meiku-hyo/";
+const AUTO_CHECK_MIN = 30, AUTO_GAP_MIN = 55;
 async function cloud(b) {
   const r = await fetch(CLOUD_URL, { method: "POST", body: JSON.stringify(Object.assign({ pass: CLOUD_PASS }, b)) });
   return r.json();
 }
 function ensureAlarm() {
-  chrome.alarms.get("poll", (a) => { if (!a) chrome.alarms.create("poll", { periodInMinutes: 0.5 }); });
+  chrome.alarms.clear("poll"); // v2.10 までのスマホからの依頼の確認（もう使わない）
+  chrome.alarms.get("auto", (a) => { if (!a) chrome.alarms.create("auto", { delayInMinutes: 1, periodInMinutes: AUTO_CHECK_MIN }); });
 }
 chrome.runtime.onInstalled.addListener(ensureAlarm);
 chrome.runtime.onStartup.addListener(ensureAlarm);
 ensureAlarm();
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") poll(); });
-let polling = false;
-async function poll() {
-  if (polling) return;
-  polling = true;
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "auto") autoRun(); });
+async function browserName() {
+  const st = await chrome.storage.local.get(["bid"]);
+  let bid = st.bid;
+  if (!bid) { bid = Math.random().toString(36).slice(2, 8); await chrome.storage.local.set({ bid }); }
+  return (/Edg\//.test(navigator.userAgent) ? "Edge" : "Chrome") + "-" + bid;
+}
+let autoBusy = false;
+async function autoRun() {
+  if (autoBusy) return;
+  autoBusy = true;
   try {
-    const st = await chrome.storage.local.get(["reqAt", "doneId", "rmWin", "rmAt"]);
+    const st = await chrome.storage.local.get(["rmWin", "rmAt"]);
     if (st.rmWin != null) { // 読んでいる最中。10分たっても終わらなければ閉じる
       if (Date.now() - (st.rmAt || 0) < 10 * 60e3) return;
       chrome.windows.remove(st.rmWin).catch(() => {});
-      await chrome.storage.local.remove(["rmWin", "rmAt"]);
+      await chrome.storage.local.remove(["rmWin", "rmAt", "rmTab"]);
     }
-    const h = await cloud({ action: "head" });
-    if (!h.ok || !h.at || !h.at.req || h.at.req === st.reqAt) return; // 依頼は変わっていない
-    await chrome.storage.local.set({ reqAt: h.at.req });
+    const by = await browserName();
     const g = await cloud({ action: "get", keys: ["req"] });
-    const d = g.ok && g.res && g.res.req && g.res.req.data;
-    if (!d || !d.ask) return;
-    const a = d.ask;
-    if (a.id === st.doneId || Date.now() - a.at > 5 * 60e3) return; // もう見た・古い依頼
-    if (d.res && d.res.id === a.id) return; // ほかのパソコンが受けた
-    await chrome.storage.local.set({ doneId: a.id });
-    const url = PAGE + "#remote=" + a.id;
+    if (!g.ok) return;
+    const cur = (g.res && g.res.req) || { at: 0, data: null }, d = cur.data || {};
+    if (d.auto && Date.now() - (d.auto.at || 0) < AUTO_GAP_MIN * 60e3) return; // ほかのブラウザ・パソコンが少し前にやった
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const p = await cloud({ action: "put", key: "req", data: Object.assign({}, d, { auto: { id, at: Date.now(), by } }), base: cur.at || 0 });
+    if (!p.ok) return; // 同時にほかのブラウザが書いた → そちらに任せる
+    const url = PAGE + "#autorun=" + id;
     let winId = null;
     try { winId = (await chrome.windows.create({ url, state: "minimized", focused: false })).id; keepMin(winId).catch(() => {}); }
     catch (e) { const t = await chrome.tabs.create({ url, active: false }); winId = t.windowId; await chrome.storage.local.set({ rmTab: t.id }); }
     await chrome.storage.local.set({ rmWin: winId, rmAt: Date.now() });
   } catch (e) {
-  } finally { polling = false; }
+  } finally { autoBusy = false; }
 }
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== "REMOTE_DONE") return;

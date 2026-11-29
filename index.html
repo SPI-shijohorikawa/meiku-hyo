@@ -1630,12 +1630,12 @@ function applyTms(t){
   t.v=v;save();render();renderTabs();showTms(t,true);
 }
 // バージョン（変えたら CHANGELOG.md にも書く）。拡張のバージョンは content.js が入れる
-const APP_VER="3.28";
+const APP_VER="3.29";
 (function(){const ev=document.documentElement.dataset.tmsExtVer||(document.documentElement.dataset.tmsExt?"2.2以前":"");
   document.getElementById("ver").textContent=`メイク表 v${APP_VER}　・　TMS拡張 ${ev?"v"+ev:"なし"}`;})();
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
-render();showTab(/^#remote=/.test(location.hash)?X2.tab:"full");importTms();cloudStart();
-setTimeout(()=>{const m=location.hash.match(/^#remote=(\w+)$/);if(m)remoteRun(m[1]);else autoDaily();},0); // 下の関数ができてから
+render();showTab(/^#(remote|autorun)=/.test(location.hash)?X2.tab:"full");importTms();cloudStart();
+setTimeout(()=>{const m=location.hash.match(/^#remote=(\w+)$/),a=location.hash.match(/^#autorun=(\w+)$/);if(m)remoteRun(m[1]);else if(a)autoPage(a[1]);else autoDaily();},0); // 下の関数ができてから
 // 開いたまま正午をまたいだら、連泊表・リネン発注の日付を進める（1分ごとに確認）
 let lastAuto=autoDay();
 function autoTick(){const a=autoDay();if(a===lastAuto)return;lastAuto=a;
@@ -1645,7 +1645,7 @@ setInterval(autoTick,60000);document.addEventListener("visibilitychange",()=>{if
 // 拡張機能（tms-ext）があれば、ボタン1つでTMSから読む
 const bt=document.getElementById("btnTms");
 bt.hidden=!hasExt(); // スマホなど（拡張機能なし）はデータ更新できないので出さない
-const isRemotePage0=/^#remote=/.test(location.hash); // パソコンが遠隔で開いたページ（画面は見えない）
+const isRemotePage0=/^#(remote|autorun)=/.test(location.hash); // パソコンが遠隔で開いたページ（画面は見えない）
 let tmsBusy=false,tmsTimer=null;
 const TMS_FAIL="TMSから読み込めませんでした。\nChromeでTMSにログインしてから、もう一度右上の「データ更新」を押してください。";
 // 読む日数：いつもは今日（夜勤の日）の一覧から5日。その日の最初の1回だけ60日（OUT数の60日分）。
@@ -1687,13 +1687,14 @@ window.addEventListener("message",e=>{
 });
 // データ更新を始める。終わったら true（読めた）／false を返す。quiet＝失敗しても alert を出さない（呼んだ側が出す）
 let tmsCb=null,tmsQuiet=false;
-function tmsStart(quiet){return new Promise(res=>{
+function tmsStart(quiet,opt){opt=opt||{};return new Promise(res=>{
   if(tmsBusy){res(false);return;}
   if(!document.documentElement.dataset.tmsExt){res(false);return;} // 拡張機能がない（スマホなど）：読めない（データ更新はパソコンだけ）
   const p=tmsPlan(),ev=document.documentElement.dataset.tmsExtVer||"0"; // "2.10" を 2.1 と読まないよう、版は verGt で比べる
-  if(p.days>40&&verGt("2.6",ev)){alert("拡張機能が古いので、60日分は読めません。\nchrome://extensions で「メイク表 TMS取込」の「再読み込み」を押してください（v2.6以上）。");res(false);return;}
-  tmsCb=res;tmsQuiet=!!quiet;tmsMode=p.mode;tmsBusy=true;bt.disabled=true;tmsBtn(true);
-  window.postMessage({type:"MAKEHYO_TMS_REQ",days:p.days,start:p.start},"*");
+  if(opt.days)p.days=Math.max(p.days,opt.days);
+  if(p.days>40&&verGt("2.6",ev)){if(opt.silent){res(false);return;}alert("拡張機能が古いので、60日分は読めません。\nchrome://extensions で「メイク表 TMS取込」の「再読み込み」を押してください（v2.6以上）。");res(false);return;}
+  tmsCb=res;tmsQuiet=!!quiet;tmsMode=opt.mode||p.mode;tmsBusy=true;bt.disabled=true;tmsBtn(true);
+  window.postMessage({type:"MAKEHYO_TMS_REQ",days:p.days,start:p.start,quiet:!!opt.silent},"*"); // quiet＝ログイン画面を出さない（自動の更新）
   tmsArm();});}
 const tmsFinish=ok=>{const c=tmsCb;tmsCb=null;if(c)c(ok);};
 bt.addEventListener("click",()=>{tmsStart();});
@@ -1720,7 +1721,7 @@ function tmsNote(m){const el=document.getElementById("tmsr");
   el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
 // パソコン（拡張機能あり）で開いたとき：毎回データ更新（ふだん5日、60日を読んでから1時間たっていれば60日）。
 // 開いたままのときは1時間ごとに60日を読む（入力中・部屋表などを開いている間は待つ）。スマホなどでは読まない
-const isRemotePage=/^#remote=/.test(location.hash);
+const isRemotePage=/^#(remote|autorun)=/.test(location.hash);
 function autoRun(jump){
   if(isRemotePage||tmsBusy||!document.documentElement.dataset.tmsExt)return;
   const p=tmsPlan(),ev=document.documentElement.dataset.tmsExtVer||"0";
@@ -1742,6 +1743,18 @@ function autoDone(jump){renderTabs();if(jump)showTab("full");
   const el=document.getElementById("tmsr");
   el.innerHTML=`<button class="x" type="button">閉じる</button><b>読み込みました</b><br>新しく入った連泊清掃があれば、カレンダーに入れてください。`;
   el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
+// 拡張機能（v2.11〜）の自動更新：30分ごとに確かめて、だれも55分以内にしていなければ「#autorun=id」でこのページを最小化ウィンドウに開く。
+// 60日を読んでクラウドに保存し、結果を req.auto に書いて、拡張機能にウィンドウを閉じてもらう。TMSがログアウトしていてもログイン画面は出さない
+async function autoPage(id){
+  history.replaceState(null,"",location.pathname+location.search);
+  const done=()=>window.postMessage({type:"MAKEHYO_REMOTE_DONE"},"*");
+  try{
+    for(let i=0;i<100&&(!cloudReady||cloudBusy||(!cloudLast&&!cloudErr));i++)await sleep(300); // 最初の同期が終わるまで待つ
+    if(!hasExt()){done();return;}
+    const ok=await tmsStart(true,{days:60,silent:true,mode:"remote"}); // mode：連泊表の上書きを聞かない（見えないウィンドウなので）
+    const saved=ok?await cloudSettle():false;
+    try{await reqPut(d=>(d.auto&&d.auto.id===id?Object.assign({},d,{auto:Object.assign({},d.auto,{end:Date.now(),ok:ok&&saved,err:ok?(saved?"":"cloud"):"tms"})}):d));}catch(e){}
+  }finally{done();}}
 // パソコン側：拡張機能が「#remote=依頼のid」でこのページを開いたとき
 async function remoteRun(id){
   history.replaceState(null,"",location.pathname+location.search);
