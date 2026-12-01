@@ -1065,7 +1065,10 @@ function dayView(d){const st=staysOn(d);
 // v3.25：リネン発注は全員に表示（v3.12.1〜v3.24 は隠していた。v3.19〜は ?linen を付けたタブだけ）。また隠すときは true にする
 const HIDE_LINEN=false;
 document.getElementById("t-linen").hidden=HIDE_LINEN;
-const TABS=HIDE_LINEN?["make","full","out"]:["make","linen","full","out"];
+// v3.30：連泊表だけにする（LITE）。ほかのタブ・クラウド同期・拡張機能（TMS）のデータ更新を止める。コードは残してあるので、戻すときは LITE=false
+const LITE=true;
+if(LITE)document.querySelector("nav.tabs").hidden=true; // タブ・同期の表示・データ更新のボタンをまとめて隠す
+const TABS=LITE?["make"]:HIDE_LINEN?["make","full","out"]:["make","linen","full","out"];
 function showTab(k){if(!TABS.includes(k))k="make";X2.tab=k;saveX();if(typeof fov!=="undefined")closeFov();
   document.querySelectorAll("nav.tabs .tb").forEach(b=>{const on=b.dataset.tab===k;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;});
   for(const t of TABS)document.getElementById("p-"+t).hidden=t!==k;
@@ -1552,8 +1555,8 @@ function gotoDate(v){
   if(dateVal)save();
   const dr=X2.dr[v];let note="";
   if(dr){const c=JSON.parse(JSON.stringify(dr));state=c.state||{};assign=c.assign||{};sheets=c.sheets||[];auto=c.auto||{};}
-  else{const ts=tmsState(v);sheets=sheets.map(s=>({name:s.name}));assign={};auto={};
-    if(ts)state=ts;else{state={};note=`${mdw(v)}のTMSのデータがまだありません。${UPD()}でこの日を読み込んでください。`;}}
+  else{const ts=LITE?null:tmsState(v);sheets=sheets.map(s=>({name:s.name}));assign={};auto={};
+    if(ts)state=ts;else{state={};if(!LITE)note=`${mdw(v)}のTMSのデータがまだありません。${UPD()}でこの日を読み込んでください。`;}}
   dateVal=v;dEl.value=v;syncSc();save();buildStaffs();render();renderTabs();
   const el=document.getElementById("tmsr");
   if(note){el.innerHTML=`<button class="x" type="button">閉じる</button><b>${note}</b>`;el.hidden=false;el.querySelector(".x").addEventListener("click",()=>{el.hidden=true;});}
@@ -1630,12 +1633,12 @@ function applyTms(t){
   t.v=v;save();render();renderTabs();showTms(t,true);
 }
 // バージョン（変えたら CHANGELOG.md にも書く）。拡張のバージョンは content.js が入れる
-const APP_VER="3.28";
+const APP_VER="3.30";
 (function(){const ev=document.documentElement.dataset.tmsExtVer||(document.documentElement.dataset.tmsExt?"2.2以前":"");
   document.getElementById("ver").textContent=`メイク表 v${APP_VER}　・　TMS拡張 ${ev?"v"+ev:"なし"}`;})();
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
-render();showTab(/^#remote=/.test(location.hash)?X2.tab:"full");importTms();cloudStart();
-setTimeout(()=>{const m=location.hash.match(/^#remote=(\w+)$/);if(m)remoteRun(m[1]);else autoDaily();},0); // 下の関数ができてから
+render();showTab(LITE?"make":/^#remote=/.test(location.hash)?X2.tab:"full");if(!LITE){importTms();cloudStart();}
+setTimeout(()=>{const m=location.hash.match(/^#remote=(\w+)$/);if(LITE){if(m)window.postMessage({type:"MAKEHYO_REMOTE_DONE"},"*");return;}if(m)remoteRun(m[1]);else autoDaily();},0); // LITE：拡張機能が開いたウィンドウはすぐ閉じてもらう // 下の関数ができてから
 // 開いたまま正午をまたいだら、連泊表・リネン発注の日付を進める（1分ごとに確認）
 let lastAuto=autoDay();
 function autoTick(){const a=autoDay();if(a===lastAuto)return;lastAuto=a;
@@ -1644,7 +1647,7 @@ function autoTick(){const a=autoDay();if(a===lastAuto)return;lastAuto=a;
 setInterval(autoTick,60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoTick();});
 // 拡張機能（tms-ext）があれば、ボタン1つでTMSから読む
 const bt=document.getElementById("btnTms");
-bt.hidden=!hasExt(); // スマホなど（拡張機能なし）はデータ更新できないので出さない
+bt.hidden=LITE||!hasExt(); // スマホなど（拡張機能なし）はデータ更新できないので出さない
 const isRemotePage0=/^#remote=/.test(location.hash); // パソコンが遠隔で開いたページ（画面は見えない）
 let tmsBusy=false,tmsTimer=null;
 const TMS_FAIL="TMSから読み込めませんでした。\nChromeでTMSにログインしてから、もう一度右上の「データ更新」を押してください。";
@@ -1697,7 +1700,7 @@ function tmsStart(quiet){return new Promise(res=>{
   tmsArm();});}
 const tmsFinish=ok=>{const c=tmsCb;tmsCb=null;if(c)c(ok);};
 bt.addEventListener("click",()=>{tmsStart();});
-window.addEventListener("hashchange",importTms);
+if(!LITE)window.addEventListener("hashchange",importTms);
 
 // =====================================================================
 // スマホから「データ更新」：クラウドの req に依頼を書く → パソコンの拡張機能が見つけて、このページを裏で開いて読む
@@ -1732,7 +1735,7 @@ async function autoDaily(){
   if(isRemotePage||!document.documentElement.dataset.tmsExt)return;
   for(let i=0;i<60&&(!cloudReady||cloudBusy||(!cloudLast&&!cloudErr));i++)await sleep(300); // まずクラウドからほかの端末の分を受け取る
   autoRun(true);}
-setInterval(()=>{
+setInterval(()=>{if(LITE)return;
   if(isRemotePage||tmsBusy||document.visibilityState!=="visible"||!tmsNeed60())return;
   const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
   if(document.querySelector("dialog[open]"))return;
