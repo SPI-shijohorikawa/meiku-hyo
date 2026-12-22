@@ -227,16 +227,29 @@ dialog:modal{overscroll-behavior:contain}
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   table.ox td{padding:0;text-align:left;vertical-align:middle;white-space:pre;overflow:hidden;line-height:1;height:18pt;border:0}
   table.ox td.b{border:.5pt solid #000}
+  /* 階ごとの外枠だけ太く（1pt台は 1px に丸められて細い線と同じになるので 2px） */
+  table.ox td.bt{border-top:2px solid #000} table.ox td.bb{border-bottom:2px solid #000}
+  table.ox td.bl{border-left:2px solid #000} table.ox td.br{border-right:2px solid #000}
   table.ox td.g{background:#d6d6d6}
-  table.ox td.x{font-weight:700}
-  table.ox td.r{text-align:right}
-  table.ox td.v,table.ox td.fl,table.ox td.who,table.ox td.dt{overflow:visible}
+  /* 右の集計：見出し・数字とも中央。いちばん大事な清掃の数だけ太い枠 */
+  table.ox td.v,table.ox td.fl,table.ox td.who,table.ox td.cap,table.ox td.ty{overflow:visible}
+  table.ox td.cap{text-align:center;font-size:10pt;vertical-align:bottom;padding-bottom:2pt}
+  table.ox td.ty{text-align:center}
+  table.ox td.num{text-align:center;font-weight:700;font-size:12pt}
+  table.ox td.num.m{border:2px solid #000;font-size:14pt}
+  table.ox td.fl b{font-size:12pt}
   table.ox td.fl small{font-size:8.5pt;margin-left:4pt}
   table.ox td.who{font-size:15pt;font-weight:700}
-  table.ox td.tt{overflow:visible;font-size:24pt}
+  table.ox td.tt{overflow:visible;font-size:24pt;font-weight:700}
+  table.ox td.tt span{font-size:12pt;font-weight:400;margin-left:14pt}
   table.ox .rc{display:flex;justify-content:space-between;align-items:center;padding:0 2pt;white-space:nowrap}
   table.ox .rc .mk{display:flex;align-items:center;justify-content:center;width:11pt;min-width:0;height:11pt}
   table.ox .rc .mk svg{width:11pt;min-width:0;height:11pt}
+  /* 部屋のマス：番号は左、○・× は同じ位置、タイプは右。iPad の広い字＋太字でも切れない幅にしてある */
+  table.ox .rc.z{display:grid;grid-template-columns:23.5pt 9.5pt 1fr;padding:0 2pt 0 2.5pt}
+  table.ox .rc.z .mk,table.ox .rc.z .mk svg{width:9.5pt;height:9.5pt}
+  table.ox .rc.z span:last-child{text-align:right;font-size:9.5pt}
+  table.ox td.g .rc.z span:first-child{font-weight:700}
   .sc .sm{display:inline-flex;margin-left:.6mm} .sc .sm svg{width:2.8mm;height:2.8mm}
   .sc{white-space:nowrap;overflow:hidden;letter-spacing:-.2pt}
   table.ox tr.h2{height:38.4pt} table.ox tr.h2 td{height:38.4pt}
@@ -566,14 +579,14 @@ function counts(){const c={"":0,out:0,sc:0,vac:0};for(const [no] of ROOMS)c[stat
 const X_SVG='<svg viewBox="0 0 20 20"><path d="M3 3L17 17M17 3L3 17" stroke="#000" stroke-width="1.8" fill="none"/></svg>';
 const O_SVG='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" stroke="#000" stroke-width="1.8" fill="none"/></svg>';
 
-// 元のExcelの印刷を再現（セルの文字列・列幅・行高さ・罫線は原本のまま）
+// 元のExcelの印刷をもとにした表（行の並び・行高さは原本のまま。列幅・罫線の太さ・文字のそろえは v4.8 で変えた）
 const TYPE_OF=Object.fromEntries(ROOMS);
 const S3="　";
 const OR={
  "4F":[["401","401 "+S3+"トA"],["403","403 "+S3+"ダ"],["405","405"+S3+S3+"ダ"],["407","407"+S3+S3+"ダ"],["409","409"+S3+S3+"ダ"],["411","411"+S3+"トA"],
        ["402","402 "+S3+"トA"],["404","404"+S3+"トB"],["406","406      4B"],["408","408"+S3+"トB"],["410","410    トA"],null],
  "3F":[["301","301"+S3+S3+"トA"],["303","303"+S3+"ダ"],["305","305"+S3+S3+"ダ"],["307","307"+S3+S3+"ダ"],["309","309"+S3+S3+"ダ"],["311","311"+S3+"トA"],
-       ["302","302"+S3+S3+"トA"],["304","304"+S3+"トB"],["306","306"+S3+"４B"],["308","308"+S3+"トB"],["310","310    トA"],null],
+       ["302","302"+S3+S3+"トA"],["304","304"+S3+"トB"],["306","306"+S3+"4B"],["308","308"+S3+"トB"],["310","310    トA"],null],
  "2F":[["201","201"+S3+"トA"],["203","203"+S3+S3+"ダ"],["205","205"+S3+S3+"ダ"],["207","207"+S3+S3+"ダ"],["209","209"+S3+S3+"ダ"],["211","211"+S3+"トA"],
        ["202","202"+S3+"トA"],["204","204"+S3+S3+"ツ"],["206","206"+S3+S3+"ツ"],["208","208"+S3+S3+"ツ"],["210","210"+S3+S3+"ツ"],["212","212   トA"]],
  "1F":[["101","101"+S3+S3+"トA"],["103","103"+S3+S3+"ダ"],["105","105"+S3+S3+"ダ"],["107","107"+S3+S3+"ダ"],null,null,
@@ -592,29 +605,31 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
     const st=state[e[0]]||"";
     const k=(st==="out"||st==="sc")?"g":""; // グレー=清掃（OUT・連泊清掃）、連泊=そのまま
     const mk=st==="sc"?O_SVG:st==="vac"?X_SVG:""; // 連泊清掃=○、空室=×（マスの真ん中の空白に）
-    return {t:`<div class="rc"><span>${e[0]}</span><span class="mk">${mk}</span><span>${e[1].slice(3).trim()}</span></div>`,c:"b "+k};
+    const has=j=>j>=0&&j<12&&OR[f][j]&&o.show(OR[f][j][0]); // となりにマスがない辺は太い線
+    const edge=(has(i-6)?"":" bt")+(has(i+6)?"":" bb")+(i%6&&has(i-1)?"":" bl")+(i%6<5&&has(i+1)?"":" br");
+    return {t:`<div class="rc z"><span>${e[0]}</span><span class="mk">${mk}</span><span>${e[1].slice(3).trim()}</span></div>`,c:"b "+k+edge};
   };
   const rows=[];
   const R=cells=>rows.push(`<tr>${cells.map(x=>x===null?td("",""):td(x.t,x.c)).join("")}</tr>`);
   const E=null;
-  rows.push(`<tr class="h2">${td(date,"r dt")}${td("")}<td class="tt">メイク表</td>${td("")}${td("")}${td(o.who||"","who")}${td("")}${td("")}</tr>`);
-  const lab=(t,c)=>({t,c:c||""}), box=t=>({t,c:"b"+(typeof t==="number"?" r":"")});
-  const fl=(f,t)=>({t:t+(beds[f]?`<small>${beds[f]}ベッド</small>`:""),c:"fl"});
+  rows.push(`<tr class="h2"><td class="tt">メイク表<span>${date}</span></td>${td("")}${td("")}${td("")}${td("")}${td(o.who||"","who")}${td("")}${td("")}</tr>`);
+  const lab=(t,c)=>({t,c:c||""}), cap=t=>({t,c:"cap"}), num=(t,m)=>({t,c:"b num"+(m?" m":"")});
+  const fl=(f,t)=>({t:`<b>${t}</b>`+(beds[f]?`<small>${beds[f]}ベッド</small>`:""),c:"fl"});
   const M=o.main;
-  R([E,E,E,E,E,E,E,box("清掃")]);
-  R([fl("4F","４F"),E,E,E,E,E,E,box(nClean)]);
+  R([E,E,E,E,E,E,E,cap("清掃")]);
+  R([fl("4F","4F"),E,E,E,E,E,E,num(nClean,true)]);
   const pair=(f,s1,s2)=>{
     R([0,1,2,3,4,5].map(i=>room(f,i)).concat([E,s1]));
     R([6,7,8,9,10,11].map(i=>room(f,i)).concat([E,s2]));
   };
-  pair("4F",M?box("連泊"):E,M?box(c[""]):E);
-  R([E,E,E,E,E,E,E,M?box("空室"):E]);
-  R([fl("3F","3F"),E,E,E,E,E,E,M?box(c.vac):E]);
+  pair("4F",M?cap("連泊"):E,M?num(c[""]):E);
+  R([E,E,E,E,E,E,E,M?cap("空室"):E]);
+  R([fl("3F","3F"),E,E,E,E,E,E,M?num(c.vac):E]);
   pair("3F",E,E);
-  R([E,E,E,E,E,E,lab("　   ダ","v"),box(cl.D)]);
-  R([fl("2F","2F"),E,E,E,E,E,lab("　   ツ","v"),box(cl.W)]);
-  R([0,1,2,3,4,5].map(i=>room("2F",i)).concat([lab("　　T","v"),box(cl.T)]));
-  R([6,7,8,9,10,11].map(i=>room("2F",i)).concat([lab("     4B","v"),box(cl.Q)]));
+  R([E,E,E,E,E,E,lab("ダ","ty"),num(cl.D)]);
+  R([fl("2F","2F"),E,E,E,E,E,lab("ツ","ty"),num(cl.W)]);
+  R([0,1,2,3,4,5].map(i=>room("2F",i)).concat([lab("T","ty"),num(cl.T)]));
+  R([6,7,8,9,10,11].map(i=>room("2F",i)).concat([lab("4B","ty"),num(cl.Q)]));
   R([E,E,E,E,E,E,E,E]);
   // 凡例：文字の説明でなく、表と同じマスの見本
   const smp=(k,mk)=>({t:`<div class="rc"><span></span><span class="mk">${mk}</span><span></span></div>`,c:"b "+k});
@@ -624,7 +639,7 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   R([E,E,E,E,E,smp("",X_SVG),lab(" 空室","v"),E]); // 212 のすぐ下から始めると部屋に見えるので、下に1行足す（上下2枚のあいだ h21 で差し引き）
   return rows.join("");
 }
-const CG="<colgroup><col style='width:61.7pt'><col style='width:52.5pt'><col style='width:57.6pt'><col style='width:55.5pt'><col style='width:51.4pt'><col style='width:53.5pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
+const CG="<colgroup><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
 function staffCard(sh,k){
   const st=staffStat(k);
   let g="";
@@ -761,7 +776,7 @@ buildScreen();buildStaffs();
   const pill=(x,y,w,t,on)=>`<rect x="${x}" y="${y}" width="${w}" height="40" rx="8" fill="${on?"var(--accent)":"#fff"}" stroke="${on?"var(--accent)":"#a9a69f"}"/>`+tx(x+w/2,y+26,t,17,MB+(on?' fill="#fff"':""));
   // 印刷した紙のマス：番号・記号（○・×）・タイプ。bold＝メイクスタッフ用の自分の部屋
   const cell=(x,y,no,g,mk,bold)=>`<rect x="${x}" y="${y}" width="92" height="36" fill="${g?"#d0d0d0":"#fff"}" stroke="#000" stroke-width="${bold?4:1.2}"/>`+
-    (mk==="o"?`<circle cx="${x+56}" cy="${y+18}" r="8" fill="none" stroke="#000" stroke-width="2"/>`:mk==="x"?`<path d="M${x+48} ${y+10}l16 16m0-16l-16 16" stroke="#000" stroke-width="2"/>`:"")+tx(x+8,y+25,no,18,B)+(bold?"":tx(x+86,y+24,"ダ",15,'text-anchor="end"'));
+    (mk==="o"?`<circle cx="${x+56}" cy="${y+18}" r="8" fill="none" stroke="#000" stroke-width="2"/>`:mk==="x"?`<path d="M${x+48} ${y+10}l16 16m0-16l-16 16" stroke="#000" stroke-width="2"/>`:"")+tx(x+8,y+25,no,18,g?B:"")+(bold?"":tx(x+86,y+24,"ダ",15,'text-anchor="end"'));
   const svg=(h,label,b)=>`<svg viewBox="0 0 540 ${h}" role="img" aria-label="${label}" fill="#262626">${b}</svg>`;
   const H=(n,t)=>`<h4><i>${n}</i>${t}</h4>`;
   const HELP=
@@ -798,7 +813,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.7";
+const APP_VER="4.8";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
