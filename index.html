@@ -240,6 +240,7 @@ dialog:modal{overscroll-behavior:contain}
   .sc .sm{display:inline-flex;margin-left:.6mm} .sc .sm svg{width:2.8mm;height:2.8mm}
   .sc{white-space:nowrap;overflow:hidden;letter-spacing:-.2pt}
   table.ox tr.h2{height:38.4pt} table.ox tr.h2 td{height:38.4pt}
+  table.ox tr.h21{height:21pt} table.ox tr.h21 td{height:21pt}
   table.ox tr.h39{height:39pt} table.ox tr.h39 td{height:39pt}
   .pg1{padding:9mm 0 0 7.8mm}
   body:not([data-pm="staff"]) .p3{display:none}
@@ -619,7 +620,8 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   const smp=(k,mk)=>({t:`<div class="rc"><span></span><span class="mk">${mk}</span><span></span></div>`,c:"b "+k});
   R([fl("1F","1F"),E,E,E,E,smp("g",""),lab(" OUT清掃","v"),E]);
   R([0,1,2,3].map(i=>room("1F",i)).concat([E,smp("g",O_SVG),lab(" 連泊清掃","v"),E]));
-  R([6,7,8,9].map(i=>room("1F",i)).concat([E,smp("",X_SVG),lab(" 空室","v"),E]));
+  R([6,7,8,9].map(i=>room("1F",i)).concat([E,smp("",""),lab(" 連泊","v"),E]));
+  R([E,E,E,E,E,smp("",X_SVG),lab(" 空室","v"),E]); // 212 のすぐ下から始めると部屋に見えるので、下に1行足す（上下2枚のあいだ h21 で差し引き）
   return rows.join("");
 }
 const CG="<colgroup><col style='width:61.7pt'><col style='width:52.5pt'><col style='width:57.6pt'><col style='width:55.5pt'><col style='width:51.4pt'><col style='width:53.5pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
@@ -644,7 +646,7 @@ function staffCard(sh,k){
 }
 function page1(c){ // 連泊表：原本どおり上下2枚
   const x=origTable(c,{show:()=>true,main:true});
-  const blank=`<tr class="h39">${"<td></td>".repeat(8)}</tr>`;
+  const blank=`<tr class="h21">${"<td></td>".repeat(8)}</tr>`;
   return `<div class="pg1"><table class="ox">${CG}${x}${blank}${x.replace('<tr class="h2">','<tr class="h39">')}</table></div>`;
 }
 function page3(){ // メイクスタッフ用（最大6枚、2列×3段）
@@ -796,7 +798,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.6";
+const APP_VER="4.7";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
