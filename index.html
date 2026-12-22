@@ -170,20 +170,21 @@ dialog:modal{overscroll-behavior:contain}
 
 /* ---------- スマホ（幅600px以下） ---------- */
 @media (max-width:600px){
-  /* 印刷の2つのボタンは、いつも画面の下に。その分、ページの下を空ける */
-  html{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-  body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-  .sumv::after{content:"";position:fixed;z-index:5;left:0;right:0;bottom:0;height:calc(70px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line)}
-  .btns #btnPrint,.staffhead #btnPrintSt{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(62% - 16px);min-width:0;min-height:50px;font-size:clamp(13px,4.2vw,16px);white-space:nowrap}
-  .btns #btnPrint{left:12px;width:calc(38% - 16px);font-size:16px} .staffhead #btnPrintSt{right:12px;padding:0 4px}
+  body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   header.top{gap:8px}
   header.top h1{font-size:20px}
   .date span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* 場所がないので読み上げだけに残す */
   .date input{min-width:0;max-width:100%;min-height:44px}
-  .sumv{gap:10px}
-  .ftot b{font-size:46px}
-  .btns{align-self:center}
-  .btns #btnReset{padding:0 8px}
+  /* 大きい数字・印刷・リセットを1行に。画面の下に固定すると Safari のアドレスバーと重なる。
+     リセットは幅を決めておき、「もう一度押すと全部消えます」に変わっても印刷の場所が動かないようにする */
+  .sumv{gap:10px;flex-wrap:wrap;align-items:center}
+  .ftot{flex:none}
+  .ftot b{font-size:clamp(30px,10vw,42px)}
+  .ftot small{font-size:clamp(13px,4vw,16px);margin:0 clamp(6px,2.4vw,10px) 0 3px}
+  .btns{flex:1 1 0;min-width:0;gap:8px}
+  .btns #btnPrint{flex:1 1 0;min-width:0;min-height:48px;padding:0}
+  .btns #btnReset{order:1;flex:none;width:86px;padding:0}
+  .btns #btnReset.armed{font-size:11px;line-height:1.4;letter-spacing:-.02em;text-wrap:balance}
   .lgd{order:3;width:100%;gap:4px;justify-content:space-between;padding:0}
   .lgd li{font-size:clamp(10px,3.2vw,13px);gap:clamp(3px,1vw,4px)} .lgd b{font-size:clamp(13px,4vw,15px)} .lgd i{width:12px;height:12px;border-radius:4px}
   .floors{padding:12px 10px;gap:14px}
@@ -197,7 +198,7 @@ dialog:modal{overscroll-behavior:contain}
   /* 担当の番号は右上の角に重ねる（部屋番号にかからないように） */
   .room .bd{grid-area:auto;position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;line-height:17px;font-size:11px;padding:0 3px;box-shadow:0 0 0 1.5px #fff}
   /* スタッフ：自分の部屋だけ並べる。「変更」で全部の部屋の表が開く */
-  .staffhead h3{margin-right:4px} .staffhead #unas{flex:1 1 40%} .staffhead #addStaff{margin-left:-10px} .staffhead button{padding:0 10px}
+  .staffhead h3{margin-right:4px} .staffhead #unas{flex:1 1 40%} .staffhead #addStaff{margin-left:-10px} .staffhead button{padding:0 10px} .staffhead #btnPrintSt{flex:1 0 100%;min-height:48px;font-size:16px}
   .staffs{gap:8px} .stf{padding:10px 12px 12px}
   .stf .chips:not(:empty){display:flex}
   .stf .tog{display:block;flex:none;padding:0 10px;color:var(--accent);font-weight:700}
@@ -795,7 +796,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.5";
+const APP_VER="4.6";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
