@@ -226,10 +226,7 @@ dialog:modal{overscroll-behavior:contain}
   table.ox{border-collapse:collapse;table-layout:fixed;width:408pt;font-family:"Yu Gothic","游ゴシック","YuGothic","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-size:11pt;color:#000;
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   table.ox td{padding:0;text-align:left;vertical-align:middle;white-space:pre;overflow:hidden;line-height:1;height:18pt;border:0}
-  table.ox td.b{border:.5pt solid #000}
-  /* 階ごとの外枠だけ太く（1pt台は 1px に丸められて細い線と同じになるので 2px） */
-  table.ox td.bt{border-top:2px solid #000} table.ox td.bb{border-bottom:2px solid #000}
-  table.ox td.bl{border-left:2px solid #000} table.ox td.br{border-right:2px solid #000}
+  table.ox td.b{border:1px solid #000} /* マスは四辺とも同じ太さ（ユーザーの希望） */
   table.ox td.g{background:#d6d6d6}
   /* 右の集計：見出し・数字とも中央。いちばん大事な清掃の数だけ太い枠 */
   table.ox td.v,table.ox td.fl,table.ox td.who,table.ox td.cap,table.ox td.ty{overflow:visible}
@@ -605,9 +602,7 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
     const st=state[e[0]]||"";
     const k=(st==="out"||st==="sc")?"g":""; // グレー=清掃（OUT・連泊清掃）、連泊=そのまま
     const mk=st==="sc"?O_SVG:st==="vac"?X_SVG:""; // 連泊清掃=○、空室=×（マスの真ん中の空白に）
-    const has=j=>j>=0&&j<12&&OR[f][j]&&o.show(OR[f][j][0]); // となりにマスがない辺は太い線
-    const edge=(has(i-6)?"":" bt")+(has(i+6)?"":" bb")+(i%6&&has(i-1)?"":" bl")+(i%6<5&&has(i+1)?"":" br");
-    return {t:`<div class="rc z"><span>${e[0]}</span><span class="mk">${mk}</span><span>${e[1].slice(3).trim()}</span></div>`,c:"b "+k+edge};
+    return {t:`<div class="rc z"><span>${e[0]}</span><span class="mk">${mk}</span><span>${e[1].slice(3).trim()}</span></div>`,c:"b "+k};
   };
   const rows=[];
   const R=cells=>rows.push(`<tr>${cells.map(x=>x===null?td("",""):td(x.t,x.c)).join("")}</tr>`);
@@ -639,7 +634,7 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   R([E,E,E,E,E,smp("",X_SVG),lab(" 空室","v"),E]); // 212 のすぐ下から始めると部屋に見えるので、下に1行足す（上下2枚のあいだ h21 で差し引き）
   return rows.join("");
 }
-const CG="<colgroup><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:55.36pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
+const CG="<colgroup><col style='width:55.5pt'><col style='width:55.5pt'><col style='width:55.5pt'><col style='width:55.5pt'><col style='width:55.5pt'><col style='width:55.5pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
 function staffCard(sh,k){
   const st=staffStat(k);
   let g="";
@@ -813,7 +808,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.8";
+const APP_VER="4.9";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
