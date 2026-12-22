@@ -616,15 +616,11 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   R([0,1,2,3,4,5].map(i=>room("2F",i)).concat([lab("　　T"),box(cl.T)]));
   R([6,7,8,9,10,11].map(i=>room("2F",i)).concat([lab("     4B"),box(cl.Q)]));
   R([E,E,E,E,E,E,E,E]);
-  if(M){
-    R([fl("1F","1F"),E,E,E,E,lab("グレー○","v"),lab("連泊清掃","v"),E]);
-    R([0,1,2,3].map(i=>room("1F",i)).concat([E,lab("グレー","v"),lab("OUT清掃","v"),E]));
-    R([6,7,8,9].map(i=>room("1F",i)).concat([E,lab("×","v"),lab("空室","v"),E]));
-  }else{
-    R([fl("1F","1F"),E,E,E,E,E,E,E]);
-    R([0,1,2,3].map(i=>room("1F",i)).concat([E,lab("グレー","v"),lab("OUT清掃","v"),E]));
-    R([6,7,8,9].map(i=>room("1F",i)).concat([E,lab("グレー○","v"),lab("連泊清掃","v"),E]));
-  }
+  // 凡例：文字の説明でなく、表と同じマスの見本
+  const smp=(k,mk)=>({t:`<div class="rc"><span></span><span class="mk">${mk}</span><span></span></div>`,c:"b "+k});
+  R([fl("1F","1F"),E,E,E,E,smp("g",""),lab(" OUT清掃","v"),E]);
+  R([0,1,2,3].map(i=>room("1F",i)).concat([E,smp("g",O_SVG),lab(" 連泊清掃","v"),E]));
+  R([6,7,8,9].map(i=>room("1F",i)).concat([E,smp("",X_SVG),lab(" 空室","v"),E]));
   return rows.join("");
 }
 const CG="<colgroup><col style='width:61.7pt'><col style='width:52.5pt'><col style='width:57.6pt'><col style='width:55.5pt'><col style='width:51.4pt'><col style='width:53.5pt'><col style='width:33pt'><col style='width:43pt'></colgroup>";
@@ -801,7 +797,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.1";
+const APP_VER="4.2";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
