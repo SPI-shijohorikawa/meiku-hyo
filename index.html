@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15p
 /* ボタンは押すと少し縮む。焦点の枠はキーボード操作のときだけ */
 button{touch-action:manipulation;transition:transform var(--t-fb),background-color var(--t-fb),border-color var(--t-fb),color var(--t-fb),opacity var(--t-fb)}
 @media (prefers-reduced-motion:no-preference){button:active:not(:disabled){transform:scale(.96)}}
-@media (hover:hover){.room:hover{border-color:var(--sub)}.staffhead button:hover:not(:disabled),.btns button:hover:not(:disabled),.stf button:hover:not(:disabled){border-color:var(--accent)}}
+@media (hover:hover){.room:hover{border-color:var(--sub)}.staffhead button:hover:not(:disabled),.btns button:hover:not(:disabled),.stf button:hover:not(:disabled),.helpb:hover{border-color:var(--accent)}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .app{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1280px;margin:0 auto}
@@ -41,7 +41,8 @@ header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header.top h1{font-size:24px;margin:0;letter-spacing:.05em}
 .date{display:flex;align-items:center;gap:6px;font-size:16px}
 .date input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
-.tapo{margin:0 0 0 auto;font-size:13px;color:var(--sub)}
+/* 使い方：「！」ボタン → 絵の説明（helpDlg） */
+.helpb{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid transparent;background:var(--gray);color:var(--ink);font:inherit;font-size:19px;font-weight:800;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer}
 
 /* いちばん上のまとめ：清掃する部屋数とBed数、状態ごとの部屋数（色の見本を兼ねる） */
 .sumv{display:flex;align-items:flex-end;gap:12px 36px;flex-wrap:wrap}
@@ -133,13 +134,12 @@ header.top h1{font-size:24px;margin:0;letter-spacing:.05em}
 .pastbar button{margin-left:auto;font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--accent);background:var(--paper);color:var(--accent);cursor:pointer}
 body.ro #floors,body.ro .staffwrap{opacity:.92}
 body.ro #btnReset,body.ro #addStaff,body.ro #autoAs,body.ro #clrAs{opacity:.4}
-.ver{max-width:1280px;margin:18px auto 0;font-size:12px;color:var(--sub);text-align:right}
 
-/* 小窓（.sht）：下からすべって出る。閉じるときも動くように closeSheet() で閉じる */
-.sht{position:fixed;inset:auto 0 0 0;width:100%;max-width:none;max-height:88dvh;margin:0 auto;border:0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;overflow:auto;
-  background:var(--paper);color:var(--ink);box-shadow:var(--ring);transform:translateY(100%);transition:transform var(--t-in) var(--e-ui)}
+/* 小窓（.sht）：下から（広い画面の使い方は右から）すべって出る。閉じるときも動くように closeSheet() で閉じる */
+.sht{--from:translateY(100%);position:fixed;inset:auto 0 0 0;width:100%;max-width:none;max-height:88dvh;margin:0 auto;border:0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;overflow:auto;
+  background:var(--paper);color:var(--ink);box-shadow:var(--ring);transform:var(--from);transition:transform var(--t-in) var(--e-ui)}
 .sht[open]:not([data-closing]){transform:none}
-@starting-style{.sht[open]:not([data-closing]){transform:translateY(100%)}}
+@starting-style{.sht[open]:not([data-closing]){transform:var(--from)}}
 .sht[data-closing]{transition-duration:var(--t-out)}
 .sht::backdrop{background:rgba(20,25,23,0);transition:background-color var(--t-in)}
 .sht[open]:not([data-closing])::backdrop{background:rgba(20,25,23,.35)}
@@ -150,6 +150,16 @@ dialog:modal{overscroll-behavior:contain}
 .sht p{margin:0 0 14px;font-size:15px;line-height:1.7}
 .sht button{width:100%;font:inherit;font-size:16px;font-weight:700;min-height:50px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
 .sht button.sub{margin-top:8px;background:none;color:var(--ink);border-color:transparent;font-weight:400}
+@media (min-width:760px){.sht.help{--from:translateX(100%);inset:0 0 0 auto;width:min(560px,92vw);height:100dvh;max-height:none;margin:0;border-radius:18px 0 0 18px}}
+.sht.help{padding-top:0}
+.help .fhd{position:sticky;top:0;z-index:1;display:flex;align-items:center;background:var(--paper);padding:12px 0}
+.help .fhd h3{margin:0;font-size:20px}
+.help .fhd button{margin-left:auto;width:auto;min-height:44px;padding:0 18px;background:var(--paper);color:var(--ink);border-color:var(--line);font-weight:400}
+.help h4{margin:18px 0 8px;font-size:18px;display:flex;align-items:center;gap:8px}
+.help h4:first-of-type{margin-top:0}
+.help h4 i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:16px;display:grid;place-items:center}
+.help svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:10px}
+.help .ver{margin:14px 0 0;font-size:12px;color:var(--sub);text-align:right}
 .busyDlg{border:0;border-radius:12px;padding:22px 20px;text-align:center;background:var(--paper);color:var(--ink);margin:auto;width:min(360px,calc(100% - 32px))}
 .busyDlg::backdrop{background:rgba(20,25,23,.45)}
 .busyDlg h3{margin:12px 0 6px;font-size:17px}
@@ -170,7 +180,6 @@ dialog:modal{overscroll-behavior:contain}
   header.top h1{font-size:20px}
   .date span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* 場所がないので読み上げだけに残す */
   .date input{min-width:0;max-width:100%;min-height:44px}
-  .tapo{margin:0;flex-basis:100%;order:2;font-size:clamp(10.5px,3.1vw,13px)}
   .sumv{gap:10px}
   .ftot b{font-size:46px}
   .btns{align-self:center}
@@ -211,7 +220,7 @@ dialog:modal{overscroll-behavior:contain}
 @media print{
   @page{size:A4 portrait;margin:10mm}
   body{background:#fff;padding:0;font-size:9pt;color:#000}
-  .app,.ver{display:none!important}
+  .app{display:none!important}
   .print{display:block}
   table.ox{border-collapse:collapse;table-layout:fixed;width:408pt;font-family:"Yu Gothic","游ゴシック","YuGothic","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-size:11pt;color:#000;
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -262,6 +271,11 @@ dialog:modal{overscroll-behavior:contain}
   <button type="button" id="pdfGo">印刷する</button>
   <button type="button" class="sub" id="pdfClose">閉じる</button>
 </dialog>
+<dialog class="sht help" id="helpDlg" aria-labelledby="helpH">
+  <div class="fhd"><h3 id="helpH">使い方</h3><button type="button" id="helpClose">閉じる</button></div>
+  <div id="helpBody"></div>
+  <p class="ver" id="ver"></p>
+</dialog>
 <dialog class="busyDlg" id="busyDlg" aria-labelledby="busyH">
   <div class="spin" aria-hidden="true"></div>
   <h3 id="busyH">印刷の準備をしています</h3>
@@ -272,7 +286,7 @@ dialog:modal{overscroll-behavior:contain}
   <header class="top">
     <h1>連泊表</h1>
     <label class="date"><span>日付</span> <input type="date" id="date"></label>
-    <p class="tapo">タップ：連泊 → OUT清掃 → 連泊清掃 → 空室 → 連泊</p>
+    <button type="button" class="helpb" id="btnHelp" aria-label="使い方" aria-haspopup="dialog">！</button>
     <div class="pastbar" id="pastBar" hidden></div>
   </header>
 
@@ -292,8 +306,6 @@ dialog:modal{overscroll-behavior:contain}
     <div class="staffs" id="staffs"></div>
   </div>
 </main>
-
-<p class="ver" id="ver"></p>
 
 <div class="print" id="print"></div>
 
@@ -647,7 +659,7 @@ function page3(){ // メイクスタッフ用（最大6枚、2列×3段）
   let h="";for(let i=0;i<6;i++)h+=`<div class="sbox">${cards[i]||""}</div>`; // 点線で6マス、各表はマスの真ん中
   return `<div class="p3"><div class="stg">${h}</div></div>`;
 }
-function renderPrint(){document.getElementById("print").innerHTML=page1(counts())+page3();}
+function renderPrint(){document.getElementById("print").innerHTML=page1(counts())+page3();pdfWarm();}
 function render(){
   syncSc();
   for(const [no] of ROOMS){const s=state[no]||"";const b=document.getElementById("r"+no);
@@ -738,8 +750,58 @@ function showPastBar(){if(!pastView)return;const d=dateVal,rec=(X2.mk||{})[d],el
 function snapMake(){if(pastView)return;const st={};for(const k in state)if(state[k])st[k]=state[k];
   X2.mk=X2.mk||{};X2.mk[dateVal]=JSON.parse(JSON.stringify({state:st,assign,sheets,at:Date.now()}));saveX();}
 buildScreen();buildStaffs();
+// ---- 使い方（絵）：画面と同じ色・形の SVG をここで描く。画面の色や手順を変えたら、ここも直す
+(function(){
+  const tx=(x,y,t,z,o)=>`<text x="${x}" y="${y}" font-size="${z}" ${o||""}>${t}</text>`;
+  const B='font-weight="700"',MB='text-anchor="middle" font-weight="700"';
+  // 部屋の絵：k＝状態、n＝担当
+  const RS={"":["#fff","#a9a69f","#262626","#66635E"],out:["var(--out)","var(--out)","#fff","#fff"],sc:["var(--sc)","#7fabcf","#262626","var(--sc-ink)"],vac:["none","#a9a69f","var(--vac-ink)","var(--vac-ink)"]};
+  const room=(x,y,no,t,k,n)=>{const c=RS[k];return `<rect x="${x}" y="${y}" width="98" height="64" rx="8" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"${k==="vac"?' stroke-dasharray="4 3"':""}/>`+
+    tx(x+9,y+27,no,21,`${B} fill="${c[2]}"`)+tx(x+9,y+52,t,15,`${B} fill="${c[3]}"`)+(n?`<circle cx="${x+82}" cy="${y+18}" r="13.5" fill="#fff"/>`+badge(x+82,y+18,n):"");};
+  const badge=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="12" fill="${SHEETC[n-1]}"/>`+tx(x,y+5.5,n,15,MB+' fill="#fff"');
+  const ar=(x,y,l)=>`<path d="M${x} ${y}h${l}m-7-6l7 6-7 6" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hand=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="13" fill="var(--accent)" opacity=".25"/><path d="M-4 0a4 4 0 0 1 8 0v13l11 3q5 2 4 7l-3 13h-19l-10-14q2-5 7-1l2 2z" fill="#fff" stroke="#262626" stroke-width="2" stroke-linejoin="round"/></g>`;
+  const pill=(x,y,w,t,on)=>`<rect x="${x}" y="${y}" width="${w}" height="40" rx="8" fill="${on?"var(--accent)":"#fff"}" stroke="${on?"var(--accent)":"#a9a69f"}"/>`+tx(x+w/2,y+26,t,17,MB+(on?' fill="#fff"':""));
+  // 印刷した紙のマス：番号・記号（○・×）・タイプ。bold＝メイクスタッフ用の自分の部屋
+  const cell=(x,y,no,g,mk,bold)=>`<rect x="${x}" y="${y}" width="92" height="36" fill="${g?"#d0d0d0":"#fff"}" stroke="#000" stroke-width="${bold?4:1.2}"/>`+
+    (mk==="o"?`<circle cx="${x+56}" cy="${y+18}" r="8" fill="none" stroke="#000" stroke-width="2"/>`:mk==="x"?`<path d="M${x+48} ${y+10}l16 16m0-16l-16 16" stroke="#000" stroke-width="2"/>`:"")+tx(x+8,y+25,no,18,B)+(bold?"":tx(x+86,y+24,"ダ",15,'text-anchor="end"'));
+  const svg=(h,label,b)=>`<svg viewBox="0 0 540 ${h}" role="img" aria-label="${label}" fill="#262626">${b}</svg>`;
+  const H=(n,t)=>`<h4><i>${n}</i>${t}</h4>`;
+  const HELP=
+   H(1,"部屋をタップして状態を変える")+svg(142,"タップするたびに 連泊、OUT清掃、連泊清掃、空室 の順に変わり、連泊に戻る",
+    room(14,20,"301","連泊","")+ar(118,52,22)+room(150,20,"301","OUT清掃","out")+ar(254,52,22)+
+    room(286,20,"301","連泊清掃","sc")+ar(390,52,22)+room(422,20,"301","空室","vac")+
+    `<path d="M471 92v22q0 8-8 8H71q-8 0-8-8V96m-6 7l6-7 6 7" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+hand(96,72))+
+   H(2,"スタッフに割り当てる")+svg(226,"スタッフ追加を人数分押し、自動割当を押すと、部屋に担当の番号が付く。下の表で番号を押すと手で変えられる",
+    tx(94,50,"＋スタッフ追加",18,MB)+hand(150,54)+ar(184,44,30)+`<rect x="226" y="24" width="110" height="40" rx="8" fill="var(--accent-bg)"/>`+tx(281,50,"自動割当",18,MB+" fill=\"var(--accent)\"")+hand(316,54)+ar(348,44,30)+
+    room(390,12,"301","OUT清掃","out",1)+room(430,84,"201","OUT清掃","out",2)+
+    `<path d="M14 112h366" stroke="#c9c6bf" stroke-dasharray="4 5"/>`+tx(14,140,"手で変えるとき（スマホは「変更」で開く）",17,B)+
+    `<rect x="14" y="152" width="280" height="62" rx="10" fill="#fff" stroke="#d6d3cc"/>`+badge(36,185,1)+
+    [["301",1],["303",1],["305",0]].map(([n,m],i)=>`<rect x="${60+i*74}" y="169" width="66" height="32" rx="5" fill="${m?SHEETC[0]:"#fff"}" stroke="${m?SHEETC[0]:"#7d8582"}"/>`+tx(93+i*74,191,n,18,MB+(m?' fill="#fff"':""))).join("")+hand(262,187))+
+   H(3,"iPhone・iPad で印刷する")+svg(116,"印刷を押すとメニューが出るので、プリンターの絵のプリントを押す",
+    `<rect x="14" y="32" width="150" height="48" rx="8" fill="var(--accent)"/>`+tx(89,63,"印刷",20,MB+' fill="#fff"')+hand(134,66)+ar(184,56,40)+
+    `<rect x="244" y="10" width="282" height="96" rx="18" fill="#dcdbd7"/>`+[296,385,474].map((x,i)=>`<circle cx="${x}" cy="46" r="25" fill="${i===1?"#fff":"#c9c8c3"}"/>`).join("")+
+    `<g fill="none" stroke="#262626" stroke-width="2.4" stroke-linejoin="round"><path d="M377 40v-8h16v8M376 52h-5V40h28v12h-5"/><path d="M377 47h16v12h-16z"/></g>`+tx(385,93,"プリント",16,MB)+hand(416,34))+
+   H(4,"印刷した紙の見かた")+svg(222,"メイク表：グレーはOUT清掃、グレーに丸は連泊清掃、バツは空室、白は連泊。メイクスタッフ用：太い枠が自分の部屋",
+    `<rect x="14" y="12" width="250" height="198" fill="#fff" stroke="#a9a69f"/>`+tx(139,38,"印刷",18,MB)+
+    [["303",1,"","OUT清掃"],["305",1,"o","連泊清掃"],["307",0,"x","空室"],["309",0,"","連泊"]].map((a,i)=>cell(28,50+i*39,a[0],a[1],a[2])+tx(134,75+i*39,a[3],18,B)).join("")+
+    `<rect x="278" y="12" width="248" height="198" fill="#fff" stroke="#a9a69f"/>`+tx(402,38,"メイクスタッフ用印刷",18,MB)+
+    cell(294,66,"301",1,"",1)+tx(400,91,"自分の部屋",18,B)+
+    `<g opacity=".5"><rect x="294" y="130" width="92" height="36" fill="#eee" stroke="#aaa" stroke-dasharray="2 3"/>${tx(302,155,"302",18)}</g>`+tx(400,155,"ほかの人",18,B))+
+   H(5,"日付とリセット")+svg(128,"日付を変えるとその日の表になる。過去の日は見るだけ。リセットは2回押すと全部消える",
+    `<rect x="14" y="20" width="166" height="40" rx="6" fill="#fff" stroke="#a9a69f"/>`+tx(28,47,"12/23",20,B)+`<g fill="none" stroke="#262626" stroke-width="2"><rect x="146" y="31" width="20" height="18" rx="2"/><path d="M146 37h20M151 27v6M161 27v6"/></g>`+hand(158,54)+
+    tx(202,47,"その日の表に変わる",18,B)+
+    `<rect x="396" y="20" width="130" height="40" rx="8" fill="#fff" stroke="#a9a69f"/>`+tx(461,46,"リセット",18,MB)+hand(500,52)+
+    tx(202,75,"過去の日は見るだけ",18,B)+tx(461,112,"2回で全部消える",16,MB+' fill="var(--danger)"'))+
+   H(6,"部屋のタイプ")+svg(122,"部屋の右下の文字がタイプ。ダは1、ツは2、トAとトBは3、4Bは4 Bed",
+    [["403","D"],["204","W"],["401","TA"],["404","TB"],["406","Q"]].map(([no,k],i)=>{const x=9+i*106,t=TYPES[k];
+      return room(x,14,no,"","")+tx(x+89,66,t.s,18,`text-anchor="end" font-weight="${t.b>2?800:500}"`)+tx(x+49,106,t.b+" Bed",18,MB);}).join(""));
+  const d=document.getElementById("helpDlg");
+  document.getElementById("btnHelp").addEventListener("click",()=>{document.getElementById("helpBody").innerHTML=HELP;openSheet(d);d.scrollTop=0;});
+  document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
+})();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.0";
+const APP_VER="4.1";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
@@ -768,7 +830,7 @@ function pdfMode(){if(PDF_FORCE)return true;
 function doPrint(pm){
   render();snapMake();document.body.dataset.pm=pm;
   if(!pdfMode()){window.print();return;}
-  pdfPrint(pm,document.getElementById("print").outerHTML); // 今の印刷用の中身をここで写す（このあと画面が変わってもよい）
+  pdfPrint(pm,document.getElementById("print").outerHTML); // 今の印刷用の中身をここで写す（このあと画面が変わってもよい）。前もって作った PDF があれば、押した操作の中でそのまま共有メニューが出る
 }
 // このページのCSSを、印刷のときと同じ形にする（@media print の中身をふつうのルールとして最後に足す。@page は使わない）
 function pdfCss(){let a="",b="";
@@ -781,8 +843,46 @@ const A4W=794,A4H=1123,A4M=37.8; // A4 を 96dpi の px で。余白 10mm（@pag
 let pdfFile=null;
 const busyDlg=document.getElementById("busyDlg"); // 作っている間は画面をふさぐ。Escでも閉じない
 busyDlg.addEventListener("cancel",e=>e.preventDefault());
+// 「印刷」を押したらすぐ共有メニューを出す。Safari は押した操作の直後（数秒以内）でないと開けないので、
+// 表が変わって1秒ほど止まったら、裏で PDF を作っておく（pdfWarm）。中身（html）が同じときだけ使う＝古い PDF は出さない
+const pdfCache={main:null,staff:null}; // {html, job:Promise<File>, file}
+function pdfGet(pm,html,stale){
+  const c=pdfCache[pm];if(c&&c.html===html)return c;
+  const n={html,file:null};pdfCache[pm]=n;
+  n.job=pdfMake(pm,html,stale).then(f=>n.file=f);
+  n.job.catch(()=>{if(pdfCache[pm]===n)pdfCache[pm]=null;}); // 失敗・やめたものは残さない
+  return n;}
+var pdfWarmOn=false,pdfT=null,pdfGen=0; // var：ページを開いたときの最初の render() から先に呼ばれるため
+function pdfWarm(){ // renderPrint() のたびに呼ばれる
+  if(!pdfWarmOn)return;
+  const g=++pdfGen;clearTimeout(pdfT);
+  pdfT=setTimeout(async function run(){
+    const a=document.activeElement;
+    if(document.hidden||(a&&a.tagName==="INPUT"&&a.type!=="date")||pdfWait){pdfT=setTimeout(run,1000);return;} // 名前の入力中・印刷の準備中は待つ
+    const html=document.getElementById("print").outerHTML;
+    for(const pm of document.querySelector(".p3")?["main","staff"]:["main"]){
+      if(g!==pdfGen)return;
+      try{await pdfGet(pm,html,()=>g!==pdfGen&&!pdfWait).job;}catch(e){} // 失敗しても、押したときに作り直す
+    }},1000);}
+let pdfWait=false; // 押してから PDF ができるのを待っている間
 async function pdfPrint(pm,html){
+  if(pdfWait)return;
+  const c=pdfCache[pm];
+  if(c&&c.html===html&&c.file){pdfShare(c.file);return;}
+  pdfWait=true;
   busyDlg.showModal();
+  let f=null;
+  try{f=await pdfGet(pm,html,null).job;}
+  catch(e){busyDlg.close();alert("PDFを作れませんでした。もう一度押してください。\n（"+(e&&e.message||e)+"）");}
+  finally{pdfWait=false;if(busyDlg.open)busyDlg.close();}
+  if(f)pdfShare(f);}
+// 共有メニューを出す。押してから時間がたって出せなかったときだけ「PDFができました」を出して、もう一度押してもらう
+async function pdfShare(f){
+  pdfFile=f;window.__lastPdf=f; // 確認用
+  try{await navigator.share({files:[f],title:f.name});}
+  catch(e){if(e&&(e.name==="AbortError"||e.name==="InvalidStateError"))return; // メニューを閉じただけ・もう出ている
+    openSheet(document.getElementById("pdfDlg"));}}
+async function pdfMake(pm,html,stale){
   const fr=document.createElement("iframe");
   fr.setAttribute("aria-hidden","true");fr.tabIndex=-1;
   fr.style.cssText=`position:fixed;left:-${A4W*2}px;top:0;width:${A4W}px;height:${A4H}px;border:0;visibility:visible`;
@@ -791,6 +891,7 @@ async function pdfPrint(pm,html){
   document.body.appendChild(fr);
   try{
     await new Promise(r=>{fr.onload=r;});
+    if(stale&&stale())throw new Error("stale"); // 作っている間に表が変わった
     const w=fr.contentWindow,d=fr.contentDocument;
     const sc=d.createElement("script");sc.textContent=document.getElementById("h2cSrc").textContent;d.body.appendChild(sc);
     if(d.fonts&&d.fonts.ready)await d.fonts.ready;
@@ -799,11 +900,8 @@ async function pdfPrint(pm,html){
     const img={w:cv.width,h:cv.height,jpg:b64bytes(cv.toDataURL("image/jpeg",0.92).split(",")[1])};
     cv.width=cv.height=0;
     const nm=pm==="staff"?"メイクスタッフ用":"メイク表";
-    pdfFile=new File([pdfBytes([img])],`${nm}.pdf`,{type:"application/pdf"});
-    window.__lastPdf=pdfFile; // 確認用
-    busyDlg.close();openSheet(document.getElementById("pdfDlg"));
-  }catch(e){busyDlg.close();alert("PDFを作れませんでした。もう一度押してください。\n（"+(e&&e.message||e)+"）");}
-  finally{fr.remove();}
+    return new File([pdfBytes([img])],`${nm}.pdf`,{type:"application/pdf"});
+  }finally{fr.remove();}
 }
 // border-collapse の表：となりのセルと重なる線（左・上）を消して、separate・間0にする（見た目は collapse と同じ）
 function pdfCollapse(d){const w=d.defaultView;
@@ -855,6 +953,7 @@ rb.addEventListener("click",()=>{
   disarm();state={};assign={};auto={};sheets=[];flipStaffs(buildStaffs);dateVal=tomorrow();dEl.value=dateVal;save();render();
 }); // 連泊清掃の記録（fullc）と印刷した版（mk）は消さない
 motionReady();
+pdfWarmOn=pdfMode();pdfWarm(); // iPad・iPhone：開いたときの表の PDF も作っておく
 </script>
 
 <script type="text/x-html2canvas" id="h2cSrc">/*!
