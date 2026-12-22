@@ -229,13 +229,13 @@ dialog:modal{overscroll-behavior:contain}
   table.ox td.g{background:#d6d6d6}
   table.ox td.x{font-weight:700}
   table.ox td.r{text-align:right}
-  table.ox td.v,table.ox td.fl,table.ox td.who{overflow:visible}
+  table.ox td.v,table.ox td.fl,table.ox td.who,table.ox td.dt{overflow:visible}
   table.ox td.fl small{font-size:8.5pt;margin-left:4pt}
   table.ox td.who{font-size:15pt;font-weight:700}
   table.ox td.tt{overflow:visible;font-size:24pt}
   table.ox .rc{display:flex;justify-content:space-between;align-items:center;padding:0 2pt;white-space:nowrap}
-  table.ox .rc .mk{display:flex;align-items:center;justify-content:center;width:11pt;height:11pt}
-  table.ox .rc .mk svg{width:11pt;height:11pt}
+  table.ox .rc .mk{display:flex;align-items:center;justify-content:center;width:11pt;min-width:0;height:11pt}
+  table.ox .rc .mk svg{width:11pt;min-width:0;height:11pt}
   .sc .sm{display:inline-flex;margin-left:.6mm} .sc .sm svg{width:2.8mm;height:2.8mm}
   .sc{white-space:nowrap;overflow:hidden;letter-spacing:-.2pt}
   table.ox tr.h2{height:38.4pt} table.ox tr.h2 td{height:38.4pt}
@@ -597,7 +597,7 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   const rows=[];
   const R=cells=>rows.push(`<tr>${cells.map(x=>x===null?td("",""):td(x.t,x.c)).join("")}</tr>`);
   const E=null;
-  rows.push(`<tr class="h2">${td(date,"r")}${td("")}<td class="tt">メイク表</td>${td("")}${td("")}${td(o.who||"","who")}${td("")}${td("")}</tr>`);
+  rows.push(`<tr class="h2">${td(date,"r dt")}${td("")}<td class="tt">メイク表</td>${td("")}${td("")}${td(o.who||"","who")}${td("")}${td("")}</tr>`);
   const lab=(t,c)=>({t,c:c||""}), box=t=>({t,c:"b"+(typeof t==="number"?" r":"")});
   const fl=(f,t)=>({t:t+(beds[f]?`<small>${beds[f]}ベッド</small>`:""),c:"fl"});
   const M=o.main;
@@ -611,10 +611,10 @@ function origTable(c,o){ // o:{show:fn(no), who:string, main:bool}
   R([E,E,E,E,E,E,E,M?box("空室"):E]);
   R([fl("3F","3F"),E,E,E,E,E,E,M?box(c.vac):E]);
   pair("3F",E,E);
-  R([E,E,E,E,E,E,lab("　   ダ"),box(cl.D)]);
-  R([fl("2F","2F"),E,E,E,E,E,lab("　   ツ"),box(cl.W)]);
-  R([0,1,2,3,4,5].map(i=>room("2F",i)).concat([lab("　　T"),box(cl.T)]));
-  R([6,7,8,9,10,11].map(i=>room("2F",i)).concat([lab("     4B"),box(cl.Q)]));
+  R([E,E,E,E,E,E,lab("　   ダ","v"),box(cl.D)]);
+  R([fl("2F","2F"),E,E,E,E,E,lab("　   ツ","v"),box(cl.W)]);
+  R([0,1,2,3,4,5].map(i=>room("2F",i)).concat([lab("　　T","v"),box(cl.T)]));
+  R([6,7,8,9,10,11].map(i=>room("2F",i)).concat([lab("     4B","v"),box(cl.Q)]));
   R([E,E,E,E,E,E,E,E]);
   // 凡例：文字の説明でなく、表と同じマスの見本
   const smp=(k,mk)=>({t:`<div class="rc"><span></span><span class="mk">${mk}</span><span></span></div>`,c:"b "+k});
@@ -797,7 +797,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.3";
+const APP_VER="4.4";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
