@@ -174,8 +174,8 @@ dialog:modal{overscroll-behavior:contain}
   html{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   .sumv::after{content:"";position:fixed;z-index:5;left:0;right:0;bottom:0;height:calc(70px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line)}
-  .btns #btnPrint,.staffhead #btnPrintSt{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(50% - 16px);min-width:0;min-height:50px;font-size:16px}
-  .btns #btnPrint{left:12px} .staffhead #btnPrintSt{right:12px;padding:0 6px}
+  .btns #btnPrint,.staffhead #btnPrintSt{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:calc(62% - 16px);min-width:0;min-height:50px;font-size:clamp(13px,4.2vw,16px);white-space:nowrap}
+  .btns #btnPrint{left:12px;width:calc(38% - 16px);font-size:16px} .staffhead #btnPrintSt{right:12px;padding:0 4px}
   header.top{gap:8px}
   header.top h1{font-size:20px}
   .date span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* 場所がないので読み上げだけに残す */
@@ -302,7 +302,7 @@ dialog:modal{overscroll-behavior:contain}
   <div class="floors" id="floors"></div>
 
   <div class="staffwrap">
-    <div class="staffhead"><h3>メイクスタッフ用</h3><span class="un" id="unas"></span><span class="un" id="cpTot"></span><button type="button" id="addStaff">＋スタッフ追加</button><button type="button" id="autoAs">自動割当</button><button type="button" id="clrAs">割当クリア</button><button type="button" id="btnPrintSt">メイクスタッフ用印刷</button></div>
+    <div class="staffhead"><h3>メイクスタッフ用</h3><span class="un" id="unas"></span><span class="un" id="cpTot"></span><button type="button" id="addStaff">＋スタッフ追加</button><button type="button" id="autoAs">自動割当</button><button type="button" id="clrAs">割当クリア</button><button type="button" id="btnPrintSt">「メイクスタッフ用」印刷</button></div>
     <div class="staffs" id="staffs"></div>
   </div>
 </main>
@@ -781,7 +781,7 @@ buildScreen();buildStaffs();
    H(4,"印刷した紙の見かた")+svg(222,"メイク表：グレーはOUT清掃、グレーに丸は連泊清掃、バツは空室、白は連泊。メイクスタッフ用：太い枠が自分の部屋",
     `<rect x="14" y="12" width="250" height="198" fill="#fff" stroke="#a9a69f"/>`+tx(139,38,"印刷",18,MB)+
     [["303",1,"","OUT清掃"],["305",1,"o","連泊清掃"],["307",0,"x","空室"],["309",0,"","連泊"]].map((a,i)=>cell(28,50+i*39,a[0],a[1],a[2])+tx(134,75+i*39,a[3],18,B)).join("")+
-    `<rect x="278" y="12" width="248" height="198" fill="#fff" stroke="#a9a69f"/>`+tx(402,38,"メイクスタッフ用印刷",18,MB)+
+    `<rect x="278" y="12" width="248" height="198" fill="#fff" stroke="#a9a69f"/>`+tx(402,38,"「メイクスタッフ用」印刷",18,MB)+
     cell(294,66,"301",1,"",1)+tx(400,91,"自分の部屋",18,B)+
     `<g opacity=".5"><rect x="294" y="130" width="92" height="36" fill="#eee" stroke="#aaa" stroke-dasharray="2 3"/>${tx(302,155,"302",18)}</g>`+tx(400,155,"ほかの人",18,B))+
    H(5,"日付とリセット")+svg(128,"日付を変えるとその日の表になる。過去の日は見るだけ。リセットは2回押すと全部消える",
@@ -797,7 +797,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.2";
+const APP_VER="4.3";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
