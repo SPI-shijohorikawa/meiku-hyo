@@ -411,8 +411,6 @@ window.addEventListener("storage",e=>{ // ほかのタブが保存した：見�
 let state={}, dateVal="", assign={}, sheets=[], auto={}; // auto:{部屋:true} 自動割当で入った部屋 // assign:{部屋:スタッフ番号(1〜)} sheets:[{name}]
 const SHEETC=["#2f6fb0","#c4416e","#23845f","#b8741a","#7a4bb0","#0e8a9a"];
 
-function tomorrow(){const d=new Date();d.setDate(d.getDate()+1);
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){state=s.state||{};dateVal=s.date||"";assign=s.assign||{};sheets=s.sheets||[];auto=s.auto||{};}}catch(e){}}
 // 過去の日付を見ているあいだ（pastView）は、画面の表＝保存した版。今の表は pastView.live に置いておき、保存はそちらを使う
 let pastView=null;
@@ -676,7 +674,7 @@ function render(){
 }
 
 // =====================================================================
-// 日付ごとの記録。保存：localStorage KEY2（リセットでは消えない）
+// 日付ごとの記録。保存：localStorage KEY2（リセットで消えるのは表示中の日付の fullc だけ）
 //   fullc: {日付:[部屋,...]}  連泊清掃の記録
 //   mk   : {日付:{state, assign, sheets, at}}  その日の連泊表を最後に印刷したときの版（過去の日付で見る・印刷する用）
 //   dr   : {日付:{state, assign, sheets, auto, at}}  今日以降の連泊表（日付ごと。作業中の表）
@@ -797,7 +795,7 @@ buildScreen();buildStaffs();
   document.getElementById("helpClose").addEventListener("click",()=>closeSheet(d));
 })();
 // バージョン（変えたら CHANGELOG.md にも書く）
-const APP_VER="4.4";
+const APP_VER="4.5";
 document.getElementById("ver").textContent=`メイク表 v${APP_VER}`;
 if(jumpAtStart)gotoDate(autoDay()); // 部屋のボタンを作ったあとで
 render();
@@ -941,13 +939,13 @@ document.getElementById("btnPrintSt").addEventListener("click",()=>{ // メイ�
   if(!document.querySelector(".p3")){alert("割り当てられた部屋がありません。「メイクスタッフ用」で部屋を割り当ててください。");return;}
   doPrint("staff");});
 
-// リセット：1回目で赤くなる → 2回目で全消去。5秒何もしなければ元に戻る
+// リセット：1回目で赤くなる → 2回目で、表示中の日付の表を全消去。5秒何もしなければ元に戻る
 const rb=document.getElementById("btnReset");let armT=null;
 function disarm(){rb.classList.remove("armed");rb.textContent="リセット";clearTimeout(armT);armT=null;}
 rb.addEventListener("click",()=>{
   if(!rb.classList.contains("armed")){rb.classList.add("armed");rb.textContent="もう一度押すと全部消えます";armT=setTimeout(disarm,5000);return;}
-  disarm();state={};assign={};auto={};sheets=[];flipStaffs(buildStaffs);dateVal=tomorrow();dEl.value=dateVal;save();render();
-}); // 連泊清掃の記録（fullc）と印刷した版（mk）は消さない
+  disarm();state={};assign={};auto={};sheets=[];delete X2.fullc[dateVal];saveX();flipStaffs(buildStaffs);save();render();
+}); // 消すのは表示中の日付だけ（連泊清掃の記録 fullc も。残すと syncSc で戻ってしまう）。ほかの日と印刷した版（mk）は消さない
 motionReady();
 pdfWarmOn=pdfMode();pdfWarm(); // iPad・iPhone：開いたときの表の PDF も作っておく
 </script>
